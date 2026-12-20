@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "JwUjZhptvz0=",
+  "success": true,
+  "projectFilePath": "/Users/beauwarrick/MYCODE/wordle/wordle.csproj",
+  "expectedPackageFiles": [
+    "/Users/beauwarrick/.nuget/packages/raylib-cs/8.0.0/raylib-cs.8.0.0.nupkg.sha512"
+  ],
+  "logs": []
+}

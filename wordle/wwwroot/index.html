@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Wordle Desktop</title>
+  <style>
+    :root {
+      --background: #121218;
+      --title: #58a6ff;
+      --tile: #30363d;
+      --tile-text: #bfc6d1;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --button: #1f6feb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      background: linear-gradient(180deg, #1e1b1b 0%, #2d2424 100%);
+      color: #fff;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .game {
+      position: relative;
+      width: 700px;
+      height: 820px;
+      flex: 0 0 700px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #1e1b1b 0%, #2d2424 100%);
+      transform-origin: top center;
+    }
+
+    .title {
+      position: absolute;
+      top: 60px;
+      left: 0;
+      width: 100%;
+      text-align: center;
+      color: var(--title);
+      font-size: 48px;
+      line-height: 48px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .board {
+      position: absolute;
+      top: 170px;
+      left: 205px;
+      display: grid;
+      grid-template-columns: repeat(5, 50px);
+      grid-auto-rows: 50px;
+      gap: 10px;
+    }
+
+    .tile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--tile);
+      border-radius: 7.5px;
+      background: var(--tile);
+      color: var(--tile-text);
+      font-size: 34px;
+      font-weight: 700;
+      text-transform: uppercase;
+      user-select: none;
+    }
+
+    .tile.green {
+      border-color: var(--green);
+      background: var(--green);
+      color: #fff;
+    }
+
+    .tile.yellow {
+      border-color: var(--yellow);
+      background: var(--yellow);
+      color: #000;
+    }
+
+    .tile.gray {
+      border-color: var(--tile);
+      background: var(--tile);
+      color: #8b949e;
+    }
+
+    .new-game {
+      position: absolute;
+      right: 20px;
+      bottom: 20px;
+      width: 200px;
+      height: 50px;
+      border: 0;
+      border-radius: 7.5px;
+      background: var(--button);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .new-game:hover {
+      background: #256feb;
+    }
+
+    .result {
+      position: absolute;
+      right: 20px;
+      bottom: 80px;
+      text-align: right;
+      pointer-events: none;
+    }
+
+    .result-message {
+      font-size: 32px;
+      line-height: 38px;
+      font-weight: 700;
+    }
+
+    .secret-word {
+      margin-top: 7px;
+      font-size: 24px;
+      line-height: 29px;
+    }
+
+    .hidden-input {
+      position: fixed;
+      left: -100px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+  </style>
+</head>
+<body>
+  <main class="game" id="game">
+    <h1 class="title">WORDLE</h1>
+    <div class="board" id="board" aria-label="Wordle board"></div>
+    <div class="result" id="result" aria-live="polite"></div>
+    <button class="new-game" id="newGame" type="button">NEW GAME</button>
+  </main>
+  <input class="hidden-input" id="keyboardInput" maxlength="5" autocomplete="off" autocapitalize="characters">
+
+  <script>
+    const fallbackWords = [
+      "APPLE","BEACH","BLACK","BRAIN","BRAVE","BREAD","BREAK","BRICK","BRING","BROWN",
+      "CHAIR","CHART","CHASE","CHEST","CHILD","CLEAR","CLOUD","COAST","COUNT","COURT",
+      "COVER","CROWN","DANCE","DIARY","DRINK","EARTH","EMPTY","ERROR","FIELD","FIFTY",
+      "FLOOR","FOCUS","FORCE","FRAME","FRANK","FRUIT","GLASS","GRACE","GRADE","GRAND",
+      "GRAPE","GRASS","GREEN","GROUP","GUARD","GUIDE","HAPPY","HEART","HEAVY","HORSE",
+      "HOUSE","HUMAN","IDEAL","IMAGE","INDEX","INPUT","JOINT","KNIFE","LAUGH","LIGHT",
+      "LIMIT","LOCAL","LOGIC","LUCKY","MAGIC","MAJOR","MAKER","METAL","MINOR","MODEL",
+      "MONEY","MONTH","MOTOR","MOUSE","MOVIE","MUSIC","NIGHT","NORTH","NOVEL","NURSE",
+      "OCEAN","OFFER","ORDER","OTHER","PANEL","PARTY","PEACE","PHONE","PIECE","PILOT",
+      "PLACE","PLAIN","PLANE","PLANT","POINT","POWER","PRICE","PRIME","PRIZE","PROUD",
+      "QUEEN","RADIO","RAINY","RANGE","REACH","RIGHT","RIVER","ROBOT","ROUND","ROUTE",
+      "SCALE","SCENE","SCOPE","SCORE","SENSE","SHAPE","SHARE","SHARP","SHEET","SHELF",
+      "SHELL","SHIFT","SHIRT","SHOCK","SHORE","SHORT","SIGHT","SINCE","SMALL","SMART",
+      "SMILE","SMITH","SOLID","SOUND","SPACE","SPEAK","SPEED","SPEND","SPORT","STAFF",
+      "STAGE","STAIR","STAKE","START","STATE","STEAM","STEEL","STILL","STONE","STORE",
+      "STORY","STUDY","STYLE","SUGAR","TABLE","THINK","THREE","TITLE","TODAY","TOPIC",
+      "TOTAL","TOUCH","TOWER","TRACK","TRADE","TRAIN","TREAT","TREND","TRUCK","TRULY",
+      "TRUST","TRUTH","UNDER","UNION","UNITY","VALUE","VIDEO","VISIT","VOICE","WATER",
+      "WEALTH","WHEEL","WHERE","WHITE","WHOLE","WORLD","WORTH","WRITE","YOUNG","ZEBRA"
+    ];
+
+    let words = [...fallbackWords];
+    let secretWord = "";
+    let guesses = [];
+    let feedbacks = [];
+    let currentGuess = "";
+    let attempts = 6;
+    let gameOver = false;
+
+    const board = document.getElementById("board");
+    const result = document.getElementById("result");
+    const keyboardInput = document.getElementById("keyboardInput");
+
+    for (let row = 0; row < 6; row++) {
+      for (let col = 0; col < 5; col++) {
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.dataset.row = row;
+        tile.dataset.col = col;
+        board.appendChild(tile);
+      }
+    }
+
+    async function loadWords() {
+      try {
+        const response = await fetch("../words.txt");
+        if (!response.ok) return;
+        const text = await response.text();
+        const loaded = text
+          .split(/\s+/)
+          .map(word => word.trim().toUpperCase())
+          .filter(word => /^[A-Z]{5}$/.test(word));
+        if (loaded.length > 0) words = loaded;
+      } catch (_) {
+        // The embedded fallback keeps the game usable from a local file.
+      }
+    }
+
+    function randomWord() {
+      return words[Math.floor(Math.random() * words.length)];
+    }
+
+    function startNewGame() {
+      secretWord = randomWord();
+      guesses = [];
+      feedbacks = [];
+      currentGuess = "";
+      attempts = 6;
+      gameOver = false;
+      result.innerHTML = "";
+      document.querySelectorAll(".tile").forEach(tile => {
+        tile.textContent = "";
+        tile.className = "tile";
+      });
+      keyboardInput.value = "";
+      keyboardInput.focus();
+      console.log("Secret Word:", secretWord);
+    }
+
+    function feedbackFor(guess, secret) {
+      const feedback = [0, 0, 0, 0, 0];
+      const remaining = secret.split("");
+
+      for (let i = 0; i < 5; i++) {
+        if (guess[i] === secret[i]) {
+          feedback[i] = 2;
+          remaining[i] = null;
+        }
+      }
+
+      for (let i = 0; i < 5; i++) {
+        if (feedback[i] === 2) continue;
+        const index = remaining.indexOf(guess[i]);
+        if (index !== -1) {
+          feedback[i] = 1;
+          remaining[index] = null;
+        }
+      }
+
+      return feedback;
+    }
+
+    function drawBoard() {
+      document.querySelectorAll(".tile").forEach(tile => {
+        tile.textContent = "";
+        tile.className = "tile";
+      });
+
+      guesses.forEach((guess, row) => {
+        guess.split("").forEach((letter, col) => {
+          const tile = document.querySelector(
+            `.tile[data-row="${row}"][data-col="${col}"]`
+          );
+          tile.textContent = letter;
+          tile.classList.add(feedbacks[row][col] === 2
+            ? "green"
+            : feedbacks[row][col] === 1
+              ? "yellow"
+              : "gray");
+        });
+      });
+
+      if (!gameOver) {
+        const row = guesses.length;
+        currentGuess.split("").forEach((letter, col) => {
+          const tile = document.querySelector(
+            `.tile[data-row="${row}"][data-col="${col}"]`
+          );
+          tile.textContent = letter;
+        });
+      }
+    }
+
+    function submitGuess() {
+      if (currentGuess.length !== 5 || gameOver) return;
+
+      const guess = currentGuess;
+      if (!words.includes(guess) || guesses.includes(guess)) return;
+
+      guesses.push(guess);
+      feedbacks.push(feedbackFor(guess, secretWord));
+      attempts--;
+      currentGuess = "";
+      keyboardInput.value = "";
+
+      if (guess === secretWord) {
+        gameOver = true;
+        result.innerHTML =
+          '<div class="result-message" style="color:#3fb950">YOU WON!</div>' +
+          '<div class="secret-word">Secret Word: ' + secretWord + "</div>";
+      } else if (attempts === 0) {
+        gameOver = true;
+        result.innerHTML =
+          '<div class="result-message" style="color:#ff6464">GAME OVER</div>' +
+          '<div class="secret-word">Secret Word: ' + secretWord + "</div>";
+      }
+
+      drawBoard();
+    }
+
+    document.addEventListener("keydown", event => {
+      if (gameOver) {
+        if (event.key.toLowerCase() === "r") startNewGame();
+        return;
+      }
+
+      if (/^[a-zA-Z]$/.test(event.key) && currentGuess.length < 5) {
+        event.preventDefault();
+        currentGuess += event.key.toUpperCase();
+        keyboardInput.value = currentGuess;
+        drawBoard();
+        if (currentGuess.length === 5) submitGuess();
+      } else if (event.key === "Backspace") {
+        event.preventDefault();
+        currentGuess = currentGuess.slice(0, -1);
+        keyboardInput.value = currentGuess;
+        drawBoard();
+      }
+    });
+
+    keyboardInput.addEventListener("input", () => {
+      if (gameOver) return;
+      currentGuess = keyboardInput.value
+        .replace(/[^a-zA-Z]/g, "")
+        .slice(0, 5)
+        .toUpperCase();
+      keyboardInput.value = currentGuess;
+      drawBoard();
+      if (currentGuess.length === 5) submitGuess();
+    });
+
+    document.getElementById("newGame").addEventListener("click", startNewGame);
+
+    document.addEventListener("pointerdown", event => {
+      if (!event.target.closest(".new-game")) {
+        keyboardInput.focus();
+      }
+    });
+
+    function fitGame() {
+      const game = document.getElementById("game");
+      const scale = Math.min(window.innerWidth / 700, window.innerHeight / 820, 1);
+      game.style.transform = `scale(${scale})`;
+    }
+
+    window.addEventListener("resize", fitGame);
+    window.addEventListener("orientationchange", fitGame);
+
+    loadWords().then(() => startNewGame());
+    fitGame();
+  </script>
+</body>
+</html>
